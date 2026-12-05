@@ -40,10 +40,13 @@ import { firstValueFrom } from "rxjs";
 import manager from "schedule-manager";
 const { ScheduleJobManager } = manager;
 
-export const getFilteredJobs = async (filters: advancedFilters) => {
+export const getFilteredJobs = async (filters: advancedFilters = {}) => {
   const regexTypes = (
     Object.keys(filters) as Array<keyof advancedFilters>
-  ).filter((e: keyof advancedFilters) => (filters[e] as any)?.type === "regex");
+  ).filter(
+    (e: keyof advancedFilters) =>
+      (filters[e] as any)?.type === "regex" && (filters[e] as any)?.value,
+  );
 
   let jobIds = regexTypes.length
     ? await prisma.$queryRawUnsafe<{ job_id: number }[]>(
@@ -368,6 +371,7 @@ export const jobActionExecution = async (
         syslog.info(`Job ${id} updated: result ${JSON.stringify(d)}`, {
           eventName: LogEventNames.JobLogEvent,
         });
+        return d;
       });
     }
     case jobActions.REFRESH: {

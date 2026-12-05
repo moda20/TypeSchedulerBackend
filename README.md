@@ -4,7 +4,6 @@
 
 <img src=".github/assets/images/TypeSchedulerLogo.png" alt="Type Scheduler UI Logo" width="200" />
 
-
 **A powerful task management for Typescript coded tasks. Built with Bun, Elysia, and Prisma. Built for developers first**
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
@@ -21,12 +20,16 @@
 
 **TypeScheduler backend** is a robust task management and authentication server that provides:
 
-- ✅ **Task Scheduling**: CRON-based job scheduling with flexible configuration
-- 🔐 **Authentication & Authorization**: Secure user authentication with role-based access control
+- ✅ **Task Scheduling**: CRON-based job scheduling with flexible configuration, one-shot runs, and batched queue execution
+- 🔐 **Authentication**: JWT access and refresh cookies plus per-user API keys
 - 📊 **API Documentation**: Auto-generated Swagger/OpenAPI documentation
 - 📝 **Logging**: Comprehensive logging with Grafana Loki integration
-- 🔔 **Notifications**: Built-in notification services (Gotify, Ntfy)
-- 🧩 **Plugin System**: Extensible plugin architecture for custom functionality (beta status)
+- 🔔 **Notifications**: Built-in notification services (Gotify, Ntfy, Slack) with per-job and global event handlers
+- 🤖 **MCP Server**: Job control and logs exposed to AI agents over the Model Context Protocol
+- 🌐 **Proxy Management**: HTTP proxy pool with per-job injection strategies and scheduled proxy testing
+- 💾 **Database Backups**: On-demand MySQL dumps of both databases, downloadable via API
+- 🖥️ **Admin UI**: IP-restricted configuration editor, served even when the server fails to boot
+- 🧩 **Plugin System**: Notification service plugins loaded from user files (beta status)
 
 > 💡 **Note**: This repository focuses on the backend component only. For the full project documentation and starter examples, visit our [Wiki](https://scheduler-docs-xi.vercel.app/).
 
@@ -89,70 +92,103 @@ Configuration is managed through a `.env` file. Copy `.env.example` and customiz
 
 ### Essential Variables
 
-| Variable                | Description                               | Default       | Required |
-| ----------------------- | ----------------------------------------- | ------------- | -------- |
-| `NODE_ENV`              | Environment mode (development/production) | `development` | No       |
-| `MASTER_ENCRYPTION_KEY` | Base64-encoded encryption key             | -             | **Yes**  |
-| `PORT`                  | Server port                               | `8080`        | No       |
-| `IP`                    | Server IP to bind to                      | `localhost`   | No       |
+| Variable                | Description                                    | Default           | Required    |
+| ----------------------- | ---------------------------------------------- | ----------------- | ----------- |
+| `NODE_ENV`              | Environment mode (development/production/test) | `development`     | No          |
+| `MASTER_ENCRYPTION_KEY` | Base64-encoded encryption key                  | -                 | **Yes**     |
+| `PORT`                  | Server port                                    | `8080`            | No          |
+| `IP`                    | Server IP to bind to                           | `0.0.0.0`         | No          |
+| `JWT_ACCESS_SECRET`     | Signing secret for access tokens               | Insecure fallback | Recommended |
+| `JWT_REFRESH_SECRET`    | Signing secret for refresh tokens              | Insecure fallback | Recommended |
 
 ### Database Configuration
 
-| Variable                       | Description                 | Default          |
-| ------------------------------ | --------------------------- | ---------------- |
-| `DB_HOST`                      | Scheduler database host     | `localhost`      |
-| `DB_PORT`                      | Scheduler database port     | `3306`           |
-| `DB_USERNAME`                  | Scheduler database username | `root`           |
-| `DB_PASSWORD`                  | Scheduler database password | `root`           |
-| `SCHEDULER_DB_NAME`            | Scheduler database name     | `scheduler_db`   |
-| `BASE_DB_HOST`                 | Auth database host          | `localhost`      |
-| `BASE_DB_NAME`                 | Auth database name          | `scheduler_base` |
-| `BASE_DB_USERNAME`             | Auth database username      | `root`           |
-| `BASE_DB_PASSWORD`             | Auth database password      | `root`           |
-| `BASE_DB_PORT`                 | Auth database port          | `3306`           |
-| `BASE_DB_PASSWORD_SALT_ROUNDS` | Password hash salt rounds   | `12`             |
+| Variable                       | Description                                                    | Default     |
+| ------------------------------ | -------------------------------------------------------------- | ----------- |
+| `DB_HOST`                      | Scheduler database host                                        | `127.0.0.1` |
+| `DB_PORT`                      | Scheduler database port                                        | `3306`      |
+| `DB_USERNAME`                  | Scheduler database username                                    | `root`      |
+| `DB_PASSWORD`                  | Scheduler database password                                    | `root`      |
+| `SCHEDULER_DB_NAME`            | Scheduler database name                                        | `scheduler` |
+| `BASE_DB_HOST`                 | Auth database host                                             | `127.0.0.1` |
+| `BASE_DB_NAME`                 | Auth database name                                             | `scheduler` |
+| `BASE_DB_USERNAME`             | Auth database username                                         | `root`      |
+| `BASE_DB_PASSWORD`             | Auth database password                                         | `root`      |
+| `BASE_DB_PORT`                 | Auth database port                                             | `3306`      |
+| `BASE_DB_PASSWORD_SALT_ROUNDS` | Password hash salt rounds                                      | `12`        |
+| `DATABASE_URL`                 | Scheduler DB URL, read by the Prisma CLI (`migrate`, `studio`) | -           |
+| `BASE_DATABASE_URL`            | Auth DB URL, read by the Prisma CLI (`migrate`, `studio`)      | -           |
+
+The server builds its own connections from the `DB_*` and `BASE_DB_*` variables, so `DATABASE_URL` and `BASE_DATABASE_URL` are only needed when you run Prisma commands yourself.
 
 ### Logging & Monitoring
 
 | Variable                        | Description                                                    | Default |
-| ------------------------------- |----------------------------------------------------------------| ------- |
+| ------------------------------- | -------------------------------------------------------------- | ------- |
 | `GRAFANA_LOKI_URL`              | Grafana Loki server URL                                        | -       |
 | `GRAFANA_LOKI_USERNAME`         | Grafana Loki username                                          | -       |
 | `GRAFANA_LOKI_PASSWORD`         | Grafana Loki password                                          | -       |
 | `LOG_TO_CONSOLE`                | Enable console logging                                         | `true`  |
+| `LOG_SYSTEM_EVENTS`             | Log all system events, useful for debugging                    | `true`  |
 | `EXPORT_JOB_LOGS_TO_FILES`      | Export job logs to files                                       | `false` |
 | `LOG_FILES_MAX_FILES_RETENTION` | Max retention period for all log files (e.g., "7d", "30d", 10) | `7d`    |
 
 ### Notification Services
 
-| Variable                       | Description                                                                         | Default |
-| ------------------------------ | ----------------------------------------------------------------------------------- | ------- |
-| `GOTIFY_URL`                   | Gotify server URL (disables Gotify if not set)                                      | -       |
-| `GOTIFY_TOKEN`                 | Gotify server token                                                                 | -       |
-| `GOTIFY_APP_TOKEN`             | Gotify app token (regular notifications)                                            | -       |
-| `GOTIFY_ERROR_APP_TOKEN`       | Gotify app token (error notifications)                                              | -       |
-| `NTFY_URL`                     | Ntfy base url (disables Ntfy if not set)                                            | -       |
-| `NTFY_TOKEN`                   | Ntfy access token (error notifications)                                             | -       |
-| `NTFY_TOPIC`                   | Ntfy main topic                                                                     | -       |
-| `DEFAULT_NOTIFICATION_SERVICE` | Set to "gotify" or "ntfy" to switch the default service, REQUIRES container restart | -       |
+| Variable                       | Description                                                                                     | Default             |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- | ------------------- |
+| `GOTIFY_URL`                   | Gotify server URL (disables Gotify if not set)                                                  | -                   |
+| `GOTIFY_TOKEN`                 | Gotify server token                                                                             | `token`             |
+| `GOTIFY_APP_TOKEN`             | Gotify app token (regular notifications)                                                        | -                   |
+| `GOTIFY_ERROR_APP_TOKEN`       | Gotify app token (error notifications)                                                          | -                   |
+| `NTFY_URL`                     | Ntfy base URL (disables Ntfy if not set)                                                        | -                   |
+| `NTFY_TOKEN`                   | Ntfy access token                                                                               | `token`             |
+| `NTFY_TOPIC`                   | Ntfy main topic                                                                                 | `scheduler_backend` |
+| `SLACK_WEBHOOK_URL`            | Slack webhook URL (disables Slack if not set)                                                   | -                   |
+| `SLACK_PROXY_URL`              | Proxy URL in front of Slack                                                                     | -                   |
+| `SLACK_PROXY_USERNAME`         | Proxy username                                                                                  | -                   |
+| `SLACK_PROXY_PASSWORD`         | Proxy password                                                                                  | -                   |
+| `DEFAULT_NOTIFICATION_SERVICE` | Set to "gotify", "ntfy" or "slack" to switch the default service (requires a container restart) | `gotify`            |
 
 ### Job Configuration
 
-| Variable                 | Description                        | Default    |
-| ------------------------ | ---------------------------------- | ---------- |
-| `JOBS_SUB_DIRECTORY`     | Target directory for job files     | -          |
-| `JOBS_FILES_EXTENSIONS`  | File extensions to search for jobs | `js,ts`    |
-| `EXPORT_OUTPUT_FILE`     | Enable output file export          | `false`    |
-| `EXPORT_CACHE_FILE`      | Enable cache file export           | `false`    |
-| `CACHE_FILES_ROOT_PATH`  | Cache files directory name         | `caches`   |
-| `OUTPUT_FILES_ROOT_PATH` | Exported files directory name      | `exported` |
+| Variable                    | Description                                                      | Default    |
+| --------------------------- |------------------------------------------------------------------| ---------- |
+| `JOBS_SUB_DIRECTORY`        | Target directory for job files                                   | -          |
+| `JOBS_FILES_EXTENSIONS`     | File extensions to search for jobs                               | `ts,js`    |
+| `SEED_SYSTEM_JOBS`          | Seed the system jobs into the database (refreshes on every boot) | `true`     |
+| `EXPORT_OUTPUT_FILE`        | Enable output file export                                        | `false`    |
+| `EXPORT_CACHE_FILE`         | Enable cache file export                                         | `false`    |
+| `CACHE_FILES_ROOT_PATH`     | Cache files directory name                                       | `caches`   |
+| `OUTPUT_FILES_ROOT_PATH`    | Exported files directory name                                    | `exported` |
+| `DB_BACKUP_FILES_ROOT_PATH` | Database backup files directory name                             | `db`       |
 
 ### API Configuration
 
-| Variable                | Description                  | Default                  |
-| ----------------------- | ---------------------------- |--------------------------|
-| `ENABLE_SWAGGER_SERVER` | Enable Swagger documentation | `true`                   |
-| `APP_NAME`              | Application name             | `type_scheduler_backend` |
+| Variable                | Description                  | Default             |
+| ----------------------- | ---------------------------- | ------------------- |
+| `ENABLE_SWAGGER_SERVER` | Enable Swagger documentation | `true`              |
+| `APP_NAME`              | Application name             | `scheduler_backend` |
+
+### MCP Server
+
+| Variable             | Description                                                      | Default        |
+| -------------------- | ---------------------------------------------------------------- | -------------- |
+| `MCP_SERVER_NAME`    | Name the MCP server advertises to connecting AI agents           | `SchedulerMCP` |
+| `MCP_SERVER_VERSION` | Version string the MCP server advertises to connecting AI agents | `0.0.1`        |
+
+### Admin UI
+
+| Variable          | Description                                                                                                                                   | Default     |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `ADMIN_ERROR_UI`  | Serve the admin UI even when the server fails to boot, useful to debug database access                                                        | `false`     |
+| `ADMIN_ALLOW_IPS` | Comma separated list of IPs allowed to access the admin UI (add the docker gateway for curl access, or the actual container IP for UI access) | `127.0.0.1` |
+
+### Proxies
+
+| Variable            | Description                                                            | Default |
+| ------------------- | ---------------------------------------------------------------------- | ------- |
+| `PROXY_TESTING_URL` | URL the proxy testing system job fetches through each proxy to test it | -       |
 
 ---
 
@@ -257,18 +293,29 @@ We welcome contributions! Here's how you can help:
 
 ## 📋 Full Features
 
-| Feature               | Description                                       |
-| --------------------- | ------------------------------------------------- |
-| **CRON Scheduling**   | Schedule tasks with flexible CRON expressions     |
-| **Job Management**    | Create, update, delete, and monitor jobs          |
-| **Authentication**    | JWT-based authentication with role-based access   |
-| **User Management**   | Manage users and permissions                      |
-| **Notifications**     | Multi-service notification support (Gotify, Ntfy) |
-| **Logging**           | Centralized logging with Loki integration         |
-| **API Documentation** | Auto-generated Swagger documentation              |
-| **Plugin System**     | Extensible architecture for custom plugins        |
-| **File Management**   | Export job outputs and cache files                |
-| **Websocket Support** | Real-time job status updates                      |
+| Feature                | Description                                                                                      |
+| ---------------------- | ------------------------------------------------------------------------------------------------ |
+| **CRON Scheduling**    | Schedule tasks with flexible CRON expressions                                                    |
+| **Job Management**     | Create, update, delete, and monitor jobs                                                         |
+| **One-shot Execution** | Run jobs immediately, with extra parameters, outside the schedule                                |
+| **Batch Queue**        | Run job batches with configurable batch size, delay, and order                                   |
+| **Job Import/Export**  | Export and import job definitions as JSON                                                        |
+| **Job Metrics**        | Run counts, average durations, singular runs, and event timelines                                |
+| **Authentication**     | JWT access and refresh cookies, with API keys for programmatic use                               |
+| **API Keys**           | Per-user tokens with usage tracking, accepted on all routes                                      |
+| **Notifications**      | Multi-service notification support (Gotify, Ntfy, Slack)                                         |
+| **Event Handlers**     | Per-job and global notification rules triggered by message regex or job duration                 |
+| **Logging**            | Centralized logging with Loki integration                                                        |
+| **Log File Browsing**  | List, read, and download job and system log files with retention metadata                        |
+| **API Documentation**  | Auto-generated Swagger documentation                                                             |
+| **Plugin System**      | Notification service plugins loaded from user files (beta)                                       |
+| **File Management**    | Export job outputs and cache files                                                               |
+| **Proxy Management**   | Proxy CRUD, per-job injection strategies, and a testing job (seeded stopped, start it to enable) |
+| **Database Backups**   | On-demand MySQL dumps of both databases, downloadable via API                                    |
+| **Admin UI**           | IP-restricted config editor, available even after a failed boot                                  |
+| **MCP Server**         | Job filtering, run history, logs, and job actions exposed to AI agents                           |
+| **WebSocket Support**  | Real-time job status updates and event log streaming                                             |
+| **Runtime Config**     | DB-backed, encrypted configuration with per-user change audit                                    |
 
 ---
 
@@ -321,6 +368,5 @@ Built with:
 <div align="center">
 
 **Made with ❤️ by [Moda20](https://github.com/moda20)**
-
 
 </div>
