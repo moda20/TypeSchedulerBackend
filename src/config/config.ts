@@ -312,6 +312,22 @@ const config = convict({
       nullable: true,
     },
   },
+  mcp: {
+    name: {
+      doc: "The mcp server advertised name",
+      format: String,
+      default: "SchedulerMCP",
+      env: "MCP_SERVER_NAME",
+      nullable: true,
+    },
+    version: {
+      doc: "The latest version of the mcp server",
+      format: String,
+      default: "0.0.1",
+      env: "MCP_SERVER_VERSION",
+      nullable: true,
+    },
+  },
   encryption: {
     masterKey: {
       doc: "The master key used to encrypt and decrypt config values, it's expected to be in base64",
