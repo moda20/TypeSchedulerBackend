@@ -1,8 +1,8 @@
 export interface TypedFilter {
-  value: string;
+  value?: string | number;
   type: string;
-  value1?: string;
-  value2?: string;
+  value1?: string | number;
+  value2?: string | number;
   operator?: string;
 }
 
@@ -15,10 +15,7 @@ export interface advancedFilters {
   averageTime?: TypedFilter;
   sorting?: Array<any>;
   jobIds?: number[];
-  latestRun?: {
-    from?: Date;
-    to?: Date;
-  };
+  latestRun?: TypedFilter;
 }
 export interface getAllJobsInputs {
   limit: number;

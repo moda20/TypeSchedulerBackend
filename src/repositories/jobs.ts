@@ -1,4 +1,5 @@
 import config from "@config/config";
+import { Prisma } from "@generated/prisma";
 import { prisma } from "@initialization/index";
 import {
   deleteJobStartAndEndActions,
@@ -40,36 +41,51 @@ import { firstValueFrom } from "rxjs";
 import manager from "schedule-manager";
 const { ScheduleJobManager } = manager;
 
-export const getFilteredJobs = async (filters: advancedFilters) => {
+export const getFilteredJobs = async (filters: advancedFilters = {}) => {
   const regexTypes = (
     Object.keys(filters) as Array<keyof advancedFilters>
-  ).filter((e: keyof advancedFilters) => (filters[e] as any)?.type === "regex");
+  ).filter(
+    (e: keyof advancedFilters) =>
+      (filters[e] as any)?.type === "regex" && (filters[e] as any)?.value,
+  );
+  const allowedKeys = new Set(Object.keys(jobModelAttributeMap));
 
-  let jobIds = regexTypes.length
-    ? await prisma.$queryRawUnsafe<{ job_id: number }[]>(
-        `SELECT job_id from schedule_job WHERE ${regexTypes.map((e) => `${jobModelAttributeMap[e]} REGEXP '${(filters[e] as any)?.value}'`).join(" AND ")} `,
+  const regexConditions = regexTypes
+    .filter((e) => allowedKeys.has(e))
+    .map(
+      (e) =>
+        Prisma.sql`${Prisma.raw(jobModelAttributeMap[e])} REGEXP ${String((filters[e] as any).value)}`,
+    );
+
+  const jobIds = regexConditions.length
+    ? await prisma.$queryRaw<{ job_id: number }[]>(
+        Prisma.sql`SELECT job_id FROM schedule_job WHERE ${Prisma.join(regexConditions, " AND ")}`,
       )
     : undefined;
+
   const nonRegexFilters: advancedFilters = Object.fromEntries(
     (Object.keys(filters) as Array<keyof advancedFilters>)
       .filter(
         (e: keyof advancedFilters) =>
           typeof filters[e] === "boolean" ||
-          (!["sorting", "status", "latestRun"].includes(e) &&
+          (!["sorting", "status", "latestRun", "jobIds"].includes(e) &&
             typeof filters[e] === "object" &&
             (filters[e] as any)?.type !== "regex"),
       )
       .map((e) => [e, filters[e]]),
   );
 
-  if (jobIds?.length && filters.jobIds) {
-    jobIds = jobIds.filter((x) => filters.jobIds?.includes(x.job_id));
+  let uniqueJobIds = jobIds?.map((e) => e.job_id);
+  if (filters.jobIds) {
+    uniqueJobIds =
+      uniqueJobIds?.filter((x) => filters.jobIds?.includes(x)) ??
+      filters.jobIds;
   }
 
   return getAllJobs({
     limit: 999999,
     offset: 0,
-    jobIds: jobIds?.map((e) => e.job_id),
+    jobIds: uniqueJobIds,
     advancedFilters: nonRegexFilters,
     latestRun: filters.latestRun,
     status: filters.status || ["STARTED", "STOPPED"],
@@ -368,6 +384,7 @@ export const jobActionExecution = async (
         syslog.info(`Job ${id} updated: result ${JSON.stringify(d)}`, {
           eventName: LogEventNames.JobLogEvent,
         });
+        return d;
       });
     }
     case jobActions.REFRESH: {
