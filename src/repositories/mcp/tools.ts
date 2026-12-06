@@ -34,12 +34,18 @@ export const JobListingTool = defineTool({
     averageTime: z
       .object({
         value: z
-          .string()
+          .union([z.coerce.number(), z.string()])
           .optional()
           .describe("The unique value for types other than between"),
         type: z.enum(["exact", "regex", "between"]),
-        value1: z.string().optional().describe("lesser value for between type"),
-        value2: z.string().optional().describe("higher value for between type"),
+        value1: z.coerce
+          .number()
+          .optional()
+          .describe("lesser value for between type"),
+        value2: z.coerce
+          .number()
+          .optional()
+          .describe("higher value for between type"),
       })
       .optional()
       .describe("averageTime typeValue object"),

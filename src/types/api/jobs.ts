@@ -1,8 +1,8 @@
 export interface TypedFilter {
-  value?: string;
+  value?: string | number;
   type: string;
-  value1?: string;
-  value2?: string;
+  value1?: string | number;
+  value2?: string | number;
   operator?: string;
 }
 

@@ -64,14 +64,14 @@ export const getLatestJobRunsLogs = async ({
       const startEpoch = dayJs(jobLog.start_time).unix();
       const endEpoch = jobLog.end_time
         ? dayJs(jobLog.end_time).unix()
-        : startEpoch + 3600;
+        : dayJs().unix();
       const logs = await getLokiLogs(
         `{logId="${jobLog.job_log_id}"}`,
         startEpoch,
         endEpoch,
       );
 
-      let logText = (logs?.data?.result ?? []).map((res: any) => {
+      let logText = (logs?.data?.data?.result ?? []).map((res: any) => {
         return res.values.reduce((p: any, log: any) => {
           p += `${log[1]} \n`;
           return p;

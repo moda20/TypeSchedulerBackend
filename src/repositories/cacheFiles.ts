@@ -183,8 +183,6 @@ export const getJobLogCacheFiles = async ({
 }) => {
   const [files, count] = await Promise.all([
     prisma.schedule_job_log.findMany({
-      take: limit,
-      skip: offset,
       orderBy: {
         start_time: "desc",
       },
@@ -199,15 +197,14 @@ export const getJobLogCacheFiles = async ({
           orderBy: {
             created_at: "desc",
           },
+          take: limit,
+          skip: offset,
         },
       },
     }),
-    prisma.schedule_job_log.findMany({
+    prisma.cache_files.findMany({
       where: {
         job_log_id: jobLogId,
-        cache_files: {
-          some: {},
-        },
       },
     }),
   ]);

@@ -101,6 +101,8 @@ Configuration is managed through a `.env` file. Copy `.env.example` and customiz
 | `JWT_ACCESS_SECRET`     | Signing secret for access tokens               | Insecure fallback | Recommended |
 | `JWT_REFRESH_SECRET`    | Signing secret for refresh tokens              | Insecure fallback | Recommended |
 
+Generate the JWT secrets with `openssl rand -base64 32`.
+
 ### Database Configuration
 
 | Variable                       | Description                                                    | Default     |
@@ -302,7 +304,7 @@ We welcome contributions! Here's how you can help:
 | **Job Import/Export**  | Export and import job definitions as JSON                                                        |
 | **Job Metrics**        | Run counts, average durations, singular runs, and event timelines                                |
 | **Authentication**     | JWT access and refresh cookies, with API keys for programmatic use                               |
-| **API Keys**           | Per-user tokens with usage tracking, accepted on all routes                                      |
+| **API Keys**           | Per-user tokens with usage tracking, accepted on all `/api/**` routes                            |
 | **Notifications**      | Multi-service notification support (Gotify, Ntfy, Slack)                                         |
 | **Event Handlers**     | Per-job and global notification rules triggered by message regex or job duration                 |
 | **Logging**            | Centralized logging with Loki integration                                                        |
