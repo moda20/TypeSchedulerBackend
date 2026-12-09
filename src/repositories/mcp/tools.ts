@@ -1,10 +1,16 @@
 import {
+  getConfigWithDBEncryptionStatus,
+  ObjectifyFlattenedProperties,
+} from "@config/config.service";
+import { getEvents } from "@repositories/events";
+import {
   getFilteredJobs,
   getJobRuns,
   jobActionExecution,
 } from "@repositories/jobs";
 import { getJobFiles, getLatestJobRunsLogs } from "@repositories/mcp/mcp";
-import { jobActions } from "@typesDef/models/job";
+import { jobActions, JobEventTypes } from "@typesDef/models/job";
+import dayJs from "@utils/dayJs";
 import { defineTool } from "@utils/mcpUtils";
 import { stringify } from "@utils/serializationUtils";
 import z from "zod";
@@ -231,6 +237,100 @@ export const executeJobAction = defineTool({
                 config: inputObject.config,
               }),
             ) ?? "",
+        },
+      ],
+    };
+  },
+});
+
+export const readSafeServerConfiguration = defineTool({
+  name: "readSafeServerConfiguration",
+  title: "Read a safe version of the server configuration",
+  description:
+    "Returns a JSON formatted server configuration. Server configuration doesn't include any clear text tokens or any field marked as sensitive",
+  annotations: { readOnlyHint: true },
+  inputSchema: {},
+  handler: async () => {
+    const jsonConfig = ObjectifyFlattenedProperties(
+      await getConfigWithDBEncryptionStatus({
+        encryptedValues: false,
+        withJobHiddenProperties: false,
+        onlyMirroredValues: false,
+        returnNotificationServiceConfig: true,
+      }),
+      (v) => v?.value ?? v,
+    );
+    return {
+      content: [
+        {
+          type: "text",
+          text: stringify(jsonConfig) ?? "",
+        },
+      ],
+    };
+  },
+});
+
+export const getJobEvents = defineTool({
+  name: "getJobEvents",
+  title: "Get a list of events per job, with pagination and list of filters",
+  description:
+    "Returns a list of events for a job or for individual job run, pass the ids, filter by type and pagination with limit and offset",
+  annotations: { readOnlyHint: true },
+  inputSchema: {
+    type: z
+      .array(z.enum(JobEventTypes))
+      .optional()
+      .describe("An array of event types to filter on"),
+    job_log_id: z
+      .string()
+      .optional()
+      .describe("exact jobLogId to get the events of a specific run"),
+    job_id: z
+      .array(z.coerce.number())
+      .optional()
+      .describe("A list of job ids to get the events for")
+      .transform((v) => v?.map(String)),
+    unhandled: z
+      .boolean()
+      .optional()
+      .describe("return only events that have not been handled yet"),
+    dateFrom: z
+      .string()
+      .optional()
+      .refine((input) => dayJs(input).isValid())
+      .describe(
+        "lesser date value for the event creation date filter, utc format",
+      ),
+    dateTo: z
+      .string()
+      .optional()
+      .refine((input) => dayJs(input).isValid())
+      .describe(
+        "higher date value for the event creation date filter, utc format",
+      ),
+    limit: z.coerce
+      .number()
+      .int()
+      .default(10)
+      .optional()
+      .describe(
+        "Pagination attribute : limit. per page number of items, negative values return from last. default 10",
+      ),
+    offset: z.coerce
+      .number()
+      .int()
+      .positive()
+      .min(0)
+      .optional()
+      .describe("Pagination attribute : offset. number of items to skip "),
+  },
+  handler: async (inputObject) => {
+    return {
+      content: [
+        {
+          type: "text",
+          text: stringify(await getEvents(inputObject)) ?? "",
         },
       ],
     };

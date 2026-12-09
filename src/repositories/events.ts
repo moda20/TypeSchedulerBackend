@@ -50,9 +50,12 @@ export const getEvents = async ({
       where: eventFilterObject,
       take: limit,
       skip: offset,
-      orderBy: {
-        created_at: "desc",
-      },
+      orderBy: [
+        {
+          created_at: "desc",
+        },
+        { id: "desc" },
+      ],
     }),
     prisma.job_event_log.count({
       where: eventFilterObject,

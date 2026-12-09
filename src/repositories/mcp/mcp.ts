@@ -23,9 +23,11 @@ export function buildServer(): McpServer {
   const toolList = [
     tools.executeJobAction,
     tools.JobListingTool,
+    tools.getJobEvents,
     tools.getJobFileOutputs,
     tools.JobLatestRunLogs,
     tools.JobPreviousRuns,
+    tools.readSafeServerConfiguration,
   ];
   for (const tool of toolList) {
     const { name, handler, ...registration } = tool;
