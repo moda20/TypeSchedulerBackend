@@ -297,8 +297,9 @@ export const getJobEvents = defineTool({
       .describe("return only events that have not been handled yet"),
     dateFrom: z
       .string()
+      .refine((v) => dayJs(v).isValid(), "Invalid date")
+      .transform((v) => dayJs(v).toISOString())
       .optional()
-      .refine((input) => dayJs(input).isValid())
       .describe(
         "lesser date value for the event creation date filter, utc format",
       ),
@@ -320,7 +321,6 @@ export const getJobEvents = defineTool({
     offset: z.coerce
       .number()
       .int()
-      .positive()
       .min(0)
       .optional()
       .describe("Pagination attribute : offset. number of items to skip "),
