@@ -22,6 +22,8 @@
     "@elysiajs/jwt": "^1.4.0",
     "@elysiajs/openapi": "^1.4.13",
     "@elysiajs/static": "^1.4.4",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/server": "^2.4.0",
     "@prisma/client": "^6.17.1",
     "@prisma/migrate": "^6.17.1",
     "@slack/webhook": "^7.0.6",

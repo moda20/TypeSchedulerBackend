@@ -171,3 +171,45 @@ export const deleteCacheFile = async ({
     });
   });
 };
+
+export const getJobLogCacheFiles = async ({
+  jobLogId,
+  limit,
+  offset,
+}: {
+  jobLogId: string;
+  limit?: number;
+  offset?: number;
+}) => {
+  const [files, count] = await Promise.all([
+    prisma.schedule_job_log.findMany({
+      orderBy: {
+        start_time: "desc",
+      },
+      where: {
+        job_log_id: jobLogId,
+        cache_files: {
+          some: {},
+        },
+      },
+      include: {
+        cache_files: {
+          orderBy: {
+            created_at: "desc",
+          },
+          take: limit,
+          skip: offset,
+        },
+      },
+    }),
+    prisma.cache_files.findMany({
+      where: {
+        job_log_id: jobLogId,
+      },
+    }),
+  ]);
+  return {
+    data: files,
+    total: count.length,
+  };
+};
