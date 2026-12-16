@@ -151,7 +151,10 @@ export const onJobStarted = <T>(eventTargetId: string): Observable<T> => {
 };
 
 export const unsubscribeFromAllLogs = (id: number) => {
-  ScheduleJobLogEventBus.removeAllListeners(id.toString());
+  const logId = "jobLog:" + id;
+  const errorId = "error:" + id;
+  ScheduleJobLogEventBus.removeAllListeners(logId);
+  ScheduleJobLogEventBus.removeAllListeners(errorId);
   return { success: true };
 };
 
