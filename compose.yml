@@ -7,14 +7,21 @@ services:
         - linux/amd64
         - linux/arm64
     container_name: scheduler
-    restart: always
+    restart: unless-stopped
     extra_hosts:
       - host.docker.internal:host-gateway
     environment:
       - NODE_ENV=development
       - DB_HOST=host.docker.internal
+      - SCHEDULER_DB_NAME=scraper_scheduler
+      - DB_PASSWORD=
       - BASE_DB_HOST=host.docker.internal
+      - BASE_DB_NAME=scraper_base
+      - BASE_DB_PASSWORD=
+      - DB_PORT=3309
+      - BASE_DB_PORT=3309
       - ADMIN_ERROR_UI=true
-      - ADMIN_ALLOW_IPS=
+      #- ADMIN_ALLOW_IPS=172.17.0.1,192.168.80.1
+      - MASTER_ENCRYPTION_KEY=bVpnamFzNlBmZzloUjlETUxaQlpjV0RKWXk4YkcxeHg=
     ports:
       - "8080:8080"

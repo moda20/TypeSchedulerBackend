@@ -136,11 +136,11 @@ export const handleEvent = async (
       );
       if (!low && !medium && !high) return;
       const messageTag = high
-        ? "‼️High"
+        ? "‼High"
         : medium
-          ? "🔺Medium"
+          ? "~Medium"
           : low
-            ? "🟢Low"
+            ? "|Low"
             : "";
       const title = `${messageTag} Duration Delta ${handlerConfig.job.name} job event`;
       const message = `${messageTag} Duration delta ${handlerConfig.job.name} job event
