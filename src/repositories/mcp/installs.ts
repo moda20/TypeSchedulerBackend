@@ -1,16 +1,22 @@
 import config from "@config/config";
 import { acceptedHarnesses, harnessConf, harnessLabels } from "@typesDef/mcp";
 import { stringify } from "@utils/serializationUtils";
+import { join } from "path";
 
 export const harnessConfigPath = {
   [acceptedHarnesses.CLAUDE_CODE]: "~/.claude.json",
   [acceptedHarnesses.GEMINI]: "~/.gemini/settings.json",
+  [acceptedHarnesses.ANTIGRAVITY]: "~/.gemini/config/mcp_config.json",
   [acceptedHarnesses.OPENCODE]: "~/.config/opencode/opencode.json",
   [acceptedHarnesses.GENERIC]: "<Depends on your harness>",
   [acceptedHarnesses.CURSOR]: "~/.cursor/mcp.json",
 };
 export function getInstallObjectsForHarnesses(harnessConfig: harnessConf) {
-  const mcpUrl = `${config.get("appServerDomain")}/mcp`;
+  const appServerDomain = new URL(config.get("appServerDomain"));
+  const mcpUrl = new URL(
+    join(appServerDomain.pathname, "mcp"),
+    appServerDomain,
+  ).toString();
   const jsonConfig: any = {
     mcpServers: {
       typeScheduler: {
@@ -34,6 +40,13 @@ export function getInstallObjectsForHarnesses(harnessConfig: harnessConf) {
     case acceptedHarnesses.GEMINI: {
       delete jsonConfig.mcpServers.typeScheduler.type;
       jsonConfig.mcpServers.typeScheduler.httpUrl =
+        jsonConfig.mcpServers.typeScheduler.url;
+      delete jsonConfig.mcpServers.typeScheduler.url;
+      break;
+    }
+    case acceptedHarnesses.ANTIGRAVITY: {
+      delete jsonConfig.mcpServers.typeScheduler.type;
+      jsonConfig.mcpServers.typeScheduler.serverUrl =
         jsonConfig.mcpServers.typeScheduler.url;
       delete jsonConfig.mcpServers.typeScheduler.url;
       break;

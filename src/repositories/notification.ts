@@ -136,7 +136,7 @@ export const handleEvent = async (
       );
       if (!low && !medium && !high) return;
       const messageTag = high
-        ? "‼High"
+        ? "!!High"
         : medium
           ? "~Medium"
           : low
