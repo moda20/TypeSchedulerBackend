@@ -142,6 +142,7 @@ const categoriesMap: any = {
   system: [
     "DB",
     "baseDB",
+    "appServerDomain",
     "env",
     "appName",
     "server",
@@ -151,6 +152,7 @@ const categoriesMap: any = {
   ],
   logging: ["files"],
   notifications: ["notifications", "grafana"],
+  mcp: ["mcp"],
 };
 
 export const transposedConfigMap = Object.keys(categoriesMap).reduce(

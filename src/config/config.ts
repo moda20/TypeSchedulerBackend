@@ -17,7 +17,7 @@ const config = convict({
     env: "APP_NAME",
   },
   appServerDomain: {
-    doc: "The final URL of the server, i.e. the reverse proxy IP, or domain",
+    doc: "The final URL of the server: domain or reverse proxy.",
     default: "http://localhost:8080",
     env: "APP_SERVER_DOMAIN",
   },
