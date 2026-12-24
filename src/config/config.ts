@@ -16,6 +16,11 @@ const config = convict({
     default: "scheduler_backend",
     env: "APP_NAME",
   },
+  appServerDomain: {
+    doc: "The final URL of the server: domain or reverse proxy.",
+    default: "http://localhost:8080",
+    env: "APP_SERVER_DOMAIN",
+  },
   swaggerServer: {
     doc: "Whether to enable swagger server or not.",
     default: true,
