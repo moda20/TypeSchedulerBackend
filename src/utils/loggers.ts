@@ -79,6 +79,9 @@ const JobLogger = (uniqueId: string, name: string) => {
         },
         handleExceptions: true,
         handleRejections: true,
+        headers: {
+          "X-Scope-OrgID": config.get("appName"),
+        },
       }),
   ].filter((e) => !!e);
   const newLogger = createLogger({
@@ -188,6 +191,9 @@ const eventLog = (source: string, extraLabels?: { [key: string]: string }) => {
         },
         handleExceptions: true,
         handleRejections: true,
+        headers: {
+          "X-Scope-OrgID": config.get("appName"),
+        },
       }),
     new WinstonToSocketTransport({
       logFn: (info: EventLogNotification) => {
