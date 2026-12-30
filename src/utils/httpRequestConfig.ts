@@ -21,6 +21,9 @@ export const lokiHttpService = createHttpService({
   baseURL: config.get("grafana.lokiUrl") || "",
   adapter: "fetch",
   timeout: 60000,
+  headers: {
+    "X-Scope-OrgID": config.get("appName"),
+  },
 });
 
 export const GotifyHttpService = createHttpService({
